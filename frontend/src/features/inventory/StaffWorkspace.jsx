@@ -8,11 +8,13 @@ import NotificationCenter from "./NotificationCenter";
 import Dashboard from "./Dashboard"; // <-- Make sure Dashboard.jsx is in this folder too!
 import OrganizationProfile from "../profile/OrganizationProfile";
 import "./inventory.css";
+import EmergencyRequestForm from "../requests/EmergencyRequestForm";
 
 export default function StaffWorkspace({ org, isBloodBank, onLogout }) {
-  const tabs = isBloodBank
-    ? [["dashboard", "Dashboard"], ["inbox", "Incoming requests"], ["inventory", "Inventory"], ["profile", "Profile"], ["notifications", "Notifications"]]
-    : [["dashboard", "Dashboard"], ["stock", "Blood banks"], ["requests", "Blood bank requests"], ["inventory", "Inventory"], ["profile", "Organization Profile"], ["notifications", "Notifications"]];
+  // In StaffWorkspace.jsx
+const tabs = isBloodBank
+  ? [["dashboard", "Dashboard"], ["inbox", "Incoming requests"], ["inventory", "Inventory"], ["profile", "Profile"], ["notifications", "Notifications"]]
+  : [["dashboard", "Dashboard"], ["emergency", "Emergency Request"], ["stock", "Blood banks"], ["requests", "Blood bank requests"], ["inventory", "Inventory"], ["profile", "Organization Profile"], ["notifications", "Notifications"]];
 
   const [tab, setTab] = useState("dashboard");
   const [draft, setDraft] = useState(null);
@@ -55,6 +57,7 @@ export default function StaffWorkspace({ org, isBloodBank, onLogout }) {
            <OrganizationProfile variant={isBloodBank ? "bloodbank" : "hospital"} orgId={org.id} />
         )}
 
+
         {tab === "inventory" && <InventoryManager orgId={org.id} isBloodBank={isBloodBank} />}
         {tab === "notifications" && <NotificationCenter onNavigate={handleNotificationNavigate} />}
         
@@ -63,6 +66,7 @@ export default function StaffWorkspace({ org, isBloodBank, onLogout }) {
         {!isBloodBank && tab === "stock" && (
           <NearbyStock onRequest={(prefill) => { setTab("requests"); setDraft(prefill); setOpenId(null); }} />
         )}
+        {!isBloodBank && tab === "emergency" && <EmergencyRequestForm orgProfile={org} />}
         
         {!isBloodBank && tab === "requests" && (
           <>

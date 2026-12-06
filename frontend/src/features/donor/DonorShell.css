@@ -1,0 +1,50 @@
+.dshell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+
+.dshell-sidebar {
+  background: var(--color-blue-50, #eff6ff);
+  border-right: 1px solid #dbe3f0;
+  padding: 20px 12px;
+}
+
+.dshell-brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--color-blue-600, #2563eb);
+  padding: 0 12px 16px;
+}
+
+.dshell-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dshell-item {
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+  color: inherit;
+}
+
+.dshell-item:hover:not(:disabled) { background: #dbeafe; }
+.dshell-item.is-active { background: var(--color-blue-600, #2563eb); color: #fff; }
+.dshell-item:disabled { opacity: 0.45; cursor: not-allowed; }
+.dshell-logout { margin-top: 12px; }
+
+.dshell-main { min-width: 0; }
+
+/* Phones: sidebar becomes a bar on top */
+@media (max-width: 720px) {
+  .dshell { grid-template-columns: 1fr; }
+  .dshell-sidebar { border-right: none; border-bottom: 1px solid #dbe3f0; padding: 12px; }
+  .dshell-nav { flex-direction: row; flex-wrap: wrap; }
+  .dshell-logout { margin-top: 0; }
+}

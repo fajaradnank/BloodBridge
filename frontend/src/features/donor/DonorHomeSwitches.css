@@ -1,0 +1,13 @@
+.dhome-switches { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.dhome-switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.dhome-switch input { margin-top: 4px; width: 18px; height: 18px; }
+.dhome-switch small { display: block; color: #6b7280; }
+.dhome-banner {
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 12px 0;
+}
+.dhome-error { color: #b91c1c; }

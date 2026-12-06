@@ -19,6 +19,7 @@ function isValidWebsite(value) {
 
 const EMPTY = {
   name: "", type: "", registrationNo: "", licenseNo: "", address: "",
+  latitude: null, longitude: null,
   contactPerson: "", accountHolderName: "", email: "", password: "", phone: "", 
   website: ""
 };
@@ -51,7 +52,6 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
   const [submitError, setSubmitError] = useState("");
   const [captchaSolved, setCaptchaSolved] = useState(false);
   
-  // NEW: GPS Coordinates State
   const [coords, setCoords] = useState(null);
 
   const captchaBoxRef = useRef(null);
@@ -87,7 +87,7 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
   const setValue = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const onBlur = (key) => setErrors((e) => ({ ...e, [key]: validateField(key, form[key]) }));
 
-  // NEW: Handle GPS Capture
+  // --- MERGED LOCATION HANDLER ---
   function handleUseMyLocation() {
     if (!navigator.geolocation) {
       setSubmitError("Location is not supported on this device.");
@@ -96,7 +96,14 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
+        // Set for your backend
         setCoords({ lat: Number(latitude.toFixed(4)), lng: Number(longitude.toFixed(4)) });
+        // Set for friend's emergency request backend
+        setForm((current) => ({
+          ...current,
+          latitude: Number(latitude.toFixed(4)),
+          longitude: Number(longitude.toFixed(4)),
+        }));
         setSubmitError("");
       },
       () => {
@@ -123,14 +130,15 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
 
     const newErrors = {};
     Object.keys(EMPTY).forEach((k) => { newErrors[k] = validateField(k, form[k]); });
-    if (!captchaSolved) newErrors.captcha = "Please complete the CAPTCHA";
     
-    // NEW: Validate Location
+    if (!captchaSolved) newErrors.captcha = "Please complete the CAPTCHA";
     if (!coords) newErrors.location = "Please tap Use my location to set your location.";
     
     setErrors(newErrors);
+
     const missingFile = files.length === 0;
     if (missingFile) setFileError("Upload at least one document");
+    
     if (Object.values(newErrors).some(Boolean) || missingFile) return;
 
     setLoading(true);
@@ -149,7 +157,8 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
       );
 
       sessionStorage.setItem("orgOtp", generatedOtp);
-      // NEW: Pass coords to the next step
+      
+      // Pass both coords and form (with lat/lng) to the next step
       onSubmitted({ ...form, coords, files });
 
     } catch (err) {
@@ -199,7 +208,7 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
         {Field({ id: "licenseNo", label: "License number *" })}
         {Field({ id: "address", label: "Address *", hint: "Not verified and not used for matching." })}
 
-        {/* NEW: Location Field */}
+        {/* Location Field */}
         <div className={`org-field ${errors.location ? "org-has-error" : ""}`}>
           <label>Location *</label>
           <div style={{ display: "flex", gap: "10px" }}>

@@ -1,7 +1,7 @@
 import emailjs from '@emailjs/browser';
 import { useState, useEffect, useRef } from "react";
 import { RecaptchaVerifier } from "firebase/auth";
-import { auth } from "./firebase";
+import { auth } from "../../firebase;
 import "./OrgRegistration.css";
 
 const PHONE_RE = /^(\+92[\s-]?|0)3\d{2}[\s-]?\d{7}$/;

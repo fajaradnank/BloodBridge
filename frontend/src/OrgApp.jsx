@@ -2,7 +2,7 @@ import { useState } from "react";
 import OrgRegistration from "./OrgRegistration";
 import OrgOtpVerify from "./OrgOtpVerify";
 import OrgRegistrationStatus from "./OrgRegistrationStatus";
-
+import { auth } from "./firebase";
 // FR2.1 flow (Eesha): form -> OTP -> status.
 // onExit sends the user back to the landing page (S01).
 export default function OrgApp({ onExit }) {

@@ -1,29 +1,52 @@
 import { useState, useEffect } from "react";
-import { doc, getDoc, onSnapshot, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, collection, query, where, getDocs, updateDoc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 
+// --- PAGES & COMPONENTS ---
 import S01Landing from "./S01Landing";
 import Login from "./Login";
 import ForgotPassword from "./ForgotPassword";
 import ResetPassword from "./ResetPassword";
-import DonorRegistration from "./DonorRegistration";
-import DonorHome from "./DonorHome";
 import AdminPage from "./admin/AdminPage";
 import OrgApp from "./OrgApp";
 import LockedDashboard from "./features/auth/LockedDashboard";
-import StaffWorkspace from "./features/inventory/StaffWorkspace"; 
 import OrgRegistrationStatus from "./OrgRegistrationStatus";
 
-import { auth, db } from "./firebase";
+// --- DONOR FILES (From your friend) ---
+import DonorShell from "./features/donor/DonorShell";
+import DonorHome from "./features/donor/DonorHome";
+import DonorProfile from "./features/donor/DonorProfile";
+import DonorRegistration from "./features/donor/DonorRegistration"; 
+
+import StaffWorkspace from "./features/inventory/StaffWorkspace"; 
+
+// --- FIX: Added db here ---
+import { auth, db } from "./firebase"; 
 import "./styles/tokens.css";
 import "./Login.css";
 
-const ROLE_DESTINATIONS = { donor: "D01", hospitalstaff: "H01", hospitaladmin: "HA01", platformadmin: "A01", bloodbankstaff: "B01" };
+const ROLE_DESTINATIONS = {
+  donor: "D01",
+  hospitalstaff: "H01",
+  hospitaladmin: "HA01",
+  platformadmin: "A01",
+  bloodbankstaff: "B01",
+};
+
+const ALLOWED_SCREENS = {
+  donor: ["D01", "D06"],
+  hospitaladmin: ["HA01", "H01"],
+  hospitalstaff: ["H01"],
+  bloodbankstaff: ["B01"],
+  platformadmin: ["A01"],
+};
+
 const ORG_ROLES = ["hospitaladmin", "hospitalstaff", "bloodbankstaff"];
 
 function normalizeRole(role = "") { return String(role).toLowerCase().replace(/[\s_-]/g, ""); }
 function isBloodBankType(type = "") { return String(type).toLowerCase().replace(/[\s_-]/g, "").includes("bloodbank"); }
 function isApproved(org) { return String(org?.status || "").trim().toLowerCase() === "approved"; }
+function canAccess(role, screen) { return !!ALLOWED_SCREENS[role]?.includes(screen); }
 
 async function findOrganisation(user) {
   if (!user) return null;
@@ -34,6 +57,20 @@ async function findOrganisation(user) {
     const snap = await getDocs(query(collection(db, "organisations"), where("email", "==", user.email)));
     return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
   } catch (err) { return null; }
+}
+
+function AccessDenied({ onBack }) {
+  return (
+    <main className="login-page">
+      <section className="login-card">
+        <div className="login-heading">
+          <h1>Access denied</h1>
+          <p>You do not have permission to open this screen.</p>
+        </div>
+        <button type="button" className="login-submit" onClick={onBack}>Log out</button>
+      </section>
+    </main>
+  );
 }
 
 function App() {
@@ -101,43 +138,53 @@ function App() {
       <>
         <DonorHome name={registeredDonorName} />
         <div className="login-page">
-          <button type="button" className="login-submit" onClick={handleLogout}>Log out</button>
+          <button className="login-submit" onClick={handleLogout}>Log out</button>
         </div>
       </>
     );
   }
 
   if (destination) {
-    // 1. DONOR (Basic view)
-    if (destination === "D01") {
+    // 1. DONOR
+    if (destination === "D01" || destination === "D06") {
       return (
-        <>
-          <DonorHome name={profile?.name || "Donor"} />
-          <div className="login-page">
-            <button type="button" className="login-submit" onClick={handleLogout}>Log out</button>
-          </div>
-        </>
+        <DonorShell 
+          active={destination} 
+          onNavigate={setDestination} 
+          onLogout={handleLogout}
+        >
+          {destination === "D01" ? (
+            <DonorHome profile={profile} name={profile?.name || "Donor"} />
+          ) : (
+            <DonorProfile />
+          )}
+        </DonorShell>
       );
     }
 
     // 2. ADMIN
-    if (destination === "A01") return <AdminPage onLogout={handleLogout} />;
+    if (destination === "A01") {
+      return <AdminPage onLogout={handleLogout} />;
+    }
 
     // 3. HOSPITAL / BLOOD BANK
     if (["HA01", "H01", "B01"].includes(destination)) {
-      if (!orgProfile) return <main className="login-page"><section className="login-card"><h1>Org not found</h1><button className="login-submit" onClick={handleLogout}>Log out</button></section></main>;
-
-      if (!isApproved(orgProfile)) {
-        const isRejected = String(orgProfile.status || "").toLowerCase().includes("reject");
-        if (isRejected) return <OrgRegistrationStatus org={orgProfile} onBack={handleLogout} onResubmit={() => setScreen("orgRegister")} />;
-        return <LockedDashboard org={orgProfile} isBloodBank={role === "bloodbankstaff"} onLogout={handleLogout} />;
+      if (!orgProfile) {
+        return <main className="login-page"><section className="login-card"><h1>Org not found</h1><button className="login-submit" onClick={handleLogout}>Log out</button></section></main>;
       }
 
-      // ONCE APPROVED: Render the unified StaffWorkspace (Dashboard, Inventory, Profile, etc.)
+      if (!isApproved(orgProfile)) {
+        const statusString = String(orgProfile.status || "").toLowerCase();
+        if (statusString.includes("reject")) {
+          return <OrgRegistrationStatus org={orgProfile} onBack={handleLogout} onResubmit={() => setScreen("orgRegister")} />;
+        }
+        return <LockedDashboard org={orgProfile} isBloodBank={destination === "B01"} onLogout={handleLogout} />;
+      }
+
       return (
         <StaffWorkspace 
           org={orgProfile} 
-          isBloodBank={role === "bloodbankstaff"} 
+          isBloodBank={destination === "B01"} 
           onLogout={handleLogout} 
         />
       );

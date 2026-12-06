@@ -22,4 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Vercel (Your side - keeps the CLI from uploading cache)
 .vercel
+
+# Environment Variables (Her side - CRITICAL for security)
+.env
+.env.*
+!.env.example

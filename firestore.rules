@@ -13,21 +13,18 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '').lower() == 'platformadmin';
     }
 
-    // Original: checks if the current logged-in user is an approved org
     function isApprovedOrg() {
       return signedIn()
         && exists(/databases/$(database)/documents/organisations/$(request.auth.uid))
         && get(/databases/$(database)/documents/organisations/$(request.auth.uid)).data.get('status', '').lower() == 'approved';
     }
 
-    // NEW: Checks if a specific orgId is approved and matches the logged-in user
     function approvedOrg(orgId) {
       return request.auth != null
         && request.auth.uid == orgId
         && get(/databases/$(database)/documents/organisations/$(orgId)).data.status.lower() == "approved";
     }
     
-    // NEW: Inventory validation helpers
     function validUnits(n) { 
       return n is int && n >= 0 && n <= 9999; 
     }
@@ -60,31 +57,30 @@ service cloud.firestore {
                   || (signedIn() && resource.data.get('ownerUid', '') == request.auth.uid)
                   || (signedIn() && resource.data.get('email', '') == request.auth.token.email);
 
-      allow update: if isAdmin(); // Only admin can change status. (If using organisations doc for inventory, you'll need to allow approvedOrg here too).
+      allow update: if isAdmin(); 
     }
 
-    // ---------- NEW: INVENTORY ----------
-    // Own stock only. (Assuming you are using a separate collection for inventory)
+    // ---------- YOUR WORK: INVENTORY ----------
     match /inventory/{orgId} {
       allow read: if approvedOrg(orgId);
       allow create, update: if approvedOrg(orgId) && validStock(request.resource.data.units);
     }
 
-    // ---------- NEW: BLOOD BANK REQUESTS ----------
+    // ---------- YOUR WORK: BLOOD BANK REQUESTS ----------
     match /bloodBankRequests/{id} {
       allow read: if request.auth != null
         && (resource.data.hospitalId == request.auth.uid || resource.data.bloodBankId == request.auth.uid);
-      allow write: if false; // Written only by the server (or you can adjust this if front-end writes directly)
+      allow write: if false; 
     }
 
-    // ---------- NEW: NOTIFICATIONS ----------
+    // ---------- YOUR WORK: NOTIFICATIONS ----------
     match /notifications/{id} {
       allow read: if request.auth != null && resource.data.recipientId == request.auth.uid;
       allow update: if request.auth != null && resource.data.recipientId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read"]);
     }
 
-    // ---------- TEMPLATE FOR OPERATIONAL FEATURES ----------
+    // ---------- FRIEND'S WORK: EMERGENCY REQUESTS ----------
     match /requests/{requestId} {
       allow read, create, update: if isApprovedOrg() || isAdmin();
     }

@@ -1,0 +1,20 @@
+.dalerts-warning { color: #b91c1c; margin: 12px 0; }
+.dalerts-confirm {
+  border: 1px solid #dbe3f0;
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 16px;
+}
+.dalerts-notice {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 12px 0;
+}
+.dalerts-linkbtn {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+}
