@@ -1,10 +1,11 @@
+
 import { useState } from "react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import "./OrgRegistration.css";
 
-// ---- Cloudinary upload (same as your old working code) ----
+// Cloudinary upload
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
@@ -17,7 +18,9 @@ async function uploadToCloudinary(file) {
     `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
     { method: "POST", body }
   );
+
   if (!res.ok) throw new Error("upload-failed");
+
   const data = await res.json();
   return data.secure_url;
 }
@@ -26,17 +29,27 @@ const AUTH_ERRORS = {
   "auth/email-already-in-use": "An account with this email already exists.",
   "auth/invalid-email": "Enter a valid email address.",
   "auth/weak-password": "Use at least 8 characters.",
-  "auth/network-request-failed": "No connection. Check your internet and try again.",
+  "auth/network-request-failed":
+    "No connection. Check your internet and try again.",
 };
 
-export default function OrgOtpVerify({ email, formData, onVerified, onBack }) {
+export default function OrgOtpVerify({
+  email,
+  formData,
+  onVerified,
+  onBack,
+}) {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (element, index) => {
-    if (isNaN(element.value)) return false;
-    setOtp([...otp.map((d, idx) => (idx === index ? element.value : d))]);
+    if (!/^\d*$/.test(element.value)) return;
+
+    const updatedOtp = [...otp];
+    updatedOtp[index] = element.value;
+    setOtp(updatedOtp);
+
     if (element.nextSibling && element.value) {
       element.nextSibling.focus();
     }
@@ -45,6 +58,7 @@ export default function OrgOtpVerify({ email, formData, onVerified, onBack }) {
   async function handleVerify(e) {
     e.preventDefault();
     setError("");
+
     const enteredOtp = otp.join("");
     const savedOtp = sessionStorage.getItem("orgOtp");
 
@@ -53,48 +67,82 @@ export default function OrgOtpVerify({ email, formData, onVerified, onBack }) {
       return;
     }
 
+    // Ensure coordinates are available for location-based matching.
+    const latitude = Number(formData.latitude);
+    const longitude = Number(formData.longitude);
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      formData.latitude === null ||
+      formData.longitude === null
+    ) {
+      setError("Please go back and capture your organization's location.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      // 1. Upload documents to Cloudinary -> [{ name, url }]
+      // 1. Upload documents to Cloudinary.
       const documents = [];
+
       for (const f of formData.files || []) {
         const url = await uploadToCloudinary(f);
         documents.push({ name: f.name, url });
       }
 
-      // 2. Create the login in Firebase Auth
+      // 2. Create Firebase Auth account.
       const cred = await createUserWithEmailAndPassword(
         auth,
         formData.email.trim(),
         formData.password
       );
 
-      // 3. Save the organization in Firestore
+      // 3. Save organization details in Firestore.
       await setDoc(doc(db, "organisations", cred.user.uid), {
         name: formData.name.trim(),
         type: formData.type,
         status: "pending",
         createdAt: serverTimestamp(),
+
         address: formData.address.trim(),
+
+        // Coordinates used for donor matching.
+        hospitalLocation: {
+          lat: latitude,
+          lng: longitude,
+        },
+
         email: formData.email.trim(),
         phone: formData.phone.trim(),
         registrationNo: formData.registrationNo.trim(),
         licenseNo: formData.licenseNo.trim(),
         contactPerson: formData.contactPerson.trim(),
         accountHolderName: formData.accountHolderName.trim(),
+
         documents,
         rejectionReason: null,
       });
 
       sessionStorage.removeItem("orgOtp");
-      onVerified({ name: formData.name.trim(), status: "pending" });
+
+      onVerified({
+        name: formData.name.trim(),
+        status: "pending",
+      });
     } catch (err) {
-      console.error(err);
+      console.error("Organization registration failed:", err);
+
       if (err.message === "upload-failed") {
-        setError("Document upload failed. Go back, check the files and try again.");
+        setError(
+          "Document upload failed. Go back, check the files and try again."
+        );
       } else {
-        setError(AUTH_ERRORS[err.code] || "Something went wrong. Please try again.");
+        setError(
+          AUTH_ERRORS[err.code] ||
+            "Something went wrong. Please try again."
+        );
       }
     } finally {
       setLoading(false);
@@ -105,15 +153,23 @@ export default function OrgOtpVerify({ email, formData, onVerified, onBack }) {
     <main className="org-page">
       <form className="org-card" onSubmit={handleVerify}>
         <h1>Verify your email</h1>
-        <p className="org-sub">Enter the 6-digit code sent to <strong>{email}</strong></p>
 
-        {error && <div className="org-banner-error" role="alert">{error}</div>}
+        <p className="org-sub">
+          Enter the 6-digit code sent to <strong>{email}</strong>
+        </p>
+
+        {error && (
+          <div className="org-banner-error" role="alert">
+            {error}
+          </div>
+        )}
 
         <div className="org-otp-container">
           {otp.map((data, index) => (
             <input
               className="org-otp-input"
               type="text"
+              inputMode="numeric"
               name="otp"
               maxLength="1"
               key={index}
@@ -124,11 +180,20 @@ export default function OrgOtpVerify({ email, formData, onVerified, onBack }) {
           ))}
         </div>
 
-        <button className="org-btn" type="submit" disabled={loading}>
+        <button
+          className="org-btn"
+          type="submit"
+          disabled={loading}
+        >
           {loading ? "Verifying..." : "Verify & Create Account"}
         </button>
 
-        <button type="button" className="org-btn org-btn-secondary" onClick={onBack} style={{ marginTop: "10px" }}>
+        <button
+          type="button"
+          className="org-btn org-btn-secondary"
+          onClick={onBack}
+          style={{ marginTop: "10px" }}
+        >
           Back to form
         </button>
       </form>
