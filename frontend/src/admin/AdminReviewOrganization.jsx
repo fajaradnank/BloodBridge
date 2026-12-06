@@ -63,12 +63,25 @@ export default function AdminReviewOrganization({ org, onBack, onDecided }) {
         <dl className="details">
           <Field label="Organization type" value={typeLabel(org.type)} />
           <Field label="Address" value={org.address} />
+          
+          {/* NEW: Display Location */}
+          <Field label="Location (GPS)" value={org.location && org.location.lat ? `${org.location.lat}, ${org.location.lng}` : "Not captured"} />
+          
           <Field label="Official email" value={org.email} />
           <Field label="Official phone" value={org.phone} />
           <Field label="Registration no." value={org.registrationNo} />
           <Field label="License no." value={org.licenseNo} />
           <Field label="Contact person" value={org.contactPerson} />
-<Field label="Account holder" value={org.accountHolderName || org.accountHolder} />          <dt>Status</dt>
+          
+          <dt>Website</dt>
+          <dd>
+            {org.website && /^https?:\/\//i.test(org.website) ? (
+              <a href={org.website} target="_blank" rel="noopener noreferrer">{org.website}</a>
+            ) : "—"}
+          </dd>
+          
+          <Field label="Account holder" value={org.accountHolderName || org.accountHolder} />
+          <dt>Status</dt>
           <dd><StatusBadge status={status} /></dd>
         </dl>
 

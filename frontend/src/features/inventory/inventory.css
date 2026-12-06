@@ -1,0 +1,31 @@
+.bb-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; text-align: left; }
+.bb-header { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #d9dee7; }
+.bb-nav { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-right: 1px solid #d9dee7; }
+.bb-nav button { text-align: left; padding: 10px 12px; background: none; border: 0; border-radius: 8px; cursor: pointer; font: inherit; }
+.bb-nav button[aria-current="page"] { background: var(--color-blue-50, #eef4ff); color: var(--color-blue-600, #2563eb); font-weight: 600; }
+.bb-main { padding: 20px; min-width: 0; }
+.bb-table-wrap { overflow-x: auto; margin-bottom: 16px; }
+.bb-table { border-collapse: collapse; width: 100%; }
+.bb-table th, .bb-table td { padding: 8px 10px; border-bottom: 1px solid #e3e7ee; text-align: left; vertical-align: top; }
+.bb-muted { color: #7b8494; }
+.bb-input { display: block; padding: 8px 10px; border: 1px solid #b9c1ce; border-radius: 8px; font: inherit; max-width: 100%; }
+.bb-input[aria-invalid="true"] { border-color: #b91c1c; }
+.bb-units { width: 110px; }
+.bb-label { display: block; margin-bottom: 12px; }
+.bb-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.bb-fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+.bb-btn { padding: 9px 16px; border: 1px solid #b9c1ce; border-radius: 8px; background: #fff; color: #111827; cursor: pointer; font: inherit; }
+.bb-btn[aria-pressed="true"] { border-color: var(--color-blue-600, #2563eb); font-weight: 600; }
+.bb-primary { background: var(--color-blue-600, #2563eb); border-color: var(--color-blue-600, #2563eb); color: #fff; }
+.bb-btn:disabled { opacity: 0.5; cursor: default; }
+.bb-link { background: none; border: 0; padding: 0; color: var(--color-blue-600, #2563eb); cursor: pointer; font: inherit; }
+.bb-error, .bb-field-error { color: #b91c1c; }
+.bb-ok { color: #166534; }
+.bb-hint { color: #5b6474; font-size: 0.9em; display: block; }
+.bb-details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; }
+.bb-details dd { margin: 0; }
+@media (max-width: 640px) {
+  .bb-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+  .bb-nav { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid #d9dee7; }
+  .bb-main { padding: 16px; }
+}

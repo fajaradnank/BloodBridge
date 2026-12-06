@@ -7,9 +7,20 @@ import "./OrgRegistration.css";
 const PHONE_RE = /^(\+92[\s-]?|0)3\d{2}[\s-]?\d{7}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function isValidWebsite(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    return /^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 const EMPTY = {
   name: "", type: "", registrationNo: "", licenseNo: "", address: "",
-  contactPerson: "", accountHolderName: "", email: "", password: "", phone: "",
+  contactPerson: "", accountHolderName: "", email: "", password: "", phone: "", 
+  website: ""
 };
 
 function validateField(key, value) {
@@ -25,6 +36,7 @@ function validateField(key, value) {
     case "email": return EMAIL_RE.test(v) ? "" : "Enter a valid email address";
     case "phone": return PHONE_RE.test(v) ? "" : "Enter a valid phone, e.g. 0300-0000000";
     case "password": return value.length >= 8 ? "" : "Use at least 8 characters";
+    case "website": return v === "" || isValidWebsite(v) ? "" : "Enter a valid web address, e.g. https://example.com";
     default: return "";
   }
 }
@@ -38,6 +50,9 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [captchaSolved, setCaptchaSolved] = useState(false);
+  
+  // NEW: GPS Coordinates State
+  const [coords, setCoords] = useState(null);
 
   const captchaBoxRef = useRef(null);
   const captchaWidgetId = useRef(null);
@@ -72,6 +87,24 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
   const setValue = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const onBlur = (key) => setErrors((e) => ({ ...e, [key]: validateField(key, form[key]) }));
 
+  // NEW: Handle GPS Capture
+  function handleUseMyLocation() {
+    if (!navigator.geolocation) {
+      setSubmitError("Location is not supported on this device.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setCoords({ lat: Number(latitude.toFixed(4)), lng: Number(longitude.toFixed(4)) });
+        setSubmitError("");
+      },
+      () => {
+        setSubmitError("Could not get your location. Please allow location access and try again.");
+      }
+    );
+  }
+
   function addFiles(list) {
     const next = [...files];
     let problem = "";
@@ -91,6 +124,9 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
     const newErrors = {};
     Object.keys(EMPTY).forEach((k) => { newErrors[k] = validateField(k, form[k]); });
     if (!captchaSolved) newErrors.captcha = "Please complete the CAPTCHA";
+    
+    // NEW: Validate Location
+    if (!coords) newErrors.location = "Please tap Use my location to set your location.";
     
     setErrors(newErrors);
     const missingFile = files.length === 0;
@@ -113,7 +149,8 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
       );
 
       sessionStorage.setItem("orgOtp", generatedOtp);
-      onSubmitted({ ...form, files });
+      // NEW: Pass coords to the next step
+      onSubmitted({ ...form, coords, files });
 
     } catch (err) {
       console.error("EmailJS Error:", err);
@@ -138,7 +175,6 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
     <main className="org-page">
       <form className="org-card" onSubmit={handleSubmit} noValidate>
         
-        {/* The ONLY change: Back button added here */}
         <button 
           type="button" 
           onClick={onBack} 
@@ -151,22 +187,46 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
         
         {submitError && <div className="org-banner-error" role="alert">{submitError}</div>}
 
-        {Field({ id: "name", label: "Organization name" })}
-        {Field({ id: "type", label: "Type", children: (
+        {Field({ id: "name", label: "Organization name *" })}
+        {Field({ id: "type", label: "Type *", children: (
           <select id="type" value={form.type} onChange={(e) => setValue("type", e.target.value)} onBlur={() => onBlur("type")}>
             <option value="">Select type</option>
             <option value="hospital">Hospital</option>
             <option value="bloodbank">Blood bank</option>
           </select>
         ) })}
-        {Field({ id: "registrationNo", label: "Registration number" })}
-        {Field({ id: "licenseNo", label: "License number" })}
-        {Field({ id: "address", label: "Address" })}
-        {Field({ id: "contactPerson", label: "Contact person" })}
-        {Field({ id: "accountHolderName", label: "Account holder name" })}
-        {Field({ id: "email", label: "Official email", type: "email", hint: "You will use this email to log in." })}
-        {Field({ id: "phone", label: "Contact phone", type: "tel", hint: "For example 0300-0000000" })}
-        {Field({ id: "password", label: "Password", hint: "At least 8 characters", children: (
+        {Field({ id: "registrationNo", label: "Registration number *" })}
+        {Field({ id: "licenseNo", label: "License number *" })}
+        {Field({ id: "address", label: "Address *", hint: "Not verified and not used for matching." })}
+
+        {/* NEW: Location Field */}
+        <div className={`org-field ${errors.location ? "org-has-error" : ""}`}>
+          <label>Location *</label>
+          <div style={{ display: "flex", gap: "10px" }}>
+            <input 
+              type="text" 
+              disabled 
+              value={coords ? "Current location (GPS)" : "Set by Use my location"} 
+              style={{ flex: 1, backgroundColor: "#f4f3ec", cursor: "not-allowed" }}
+            />
+            <button 
+              type="button" 
+              className="org-btn org-btn-secondary" 
+              onClick={handleUseMyLocation}
+              style={{ margin: 0, width: "auto", whiteSpace: "nowrap" }}
+            >
+              Use my location
+            </button>
+          </div>
+          {errors.location && <div className="org-err" role="alert">{errors.location}</div>}
+        </div>
+
+        {Field({ id: "contactPerson", label: "Contact person *" })}
+        {Field({ id: "accountHolderName", label: "Account holder name *" })}
+        {Field({ id: "email", label: "Official email *", type: "email", hint: "You will use this email to log in." })}
+        {Field({ id: "website", label: "Website (optional)", type: "url", hint: "For example https://example.com" })}
+        {Field({ id: "phone", label: "Contact phone *", type: "tel", hint: "For example 0300-0000000" })}
+        {Field({ id: "password", label: "Password *", hint: "At least 8 characters", children: (
           <div className="org-pw-row">
             <input id="password" type={showPw ? "text" : "password"} value={form.password}
               onChange={(e) => setValue("password", e.target.value)} onBlur={() => onBlur("password")} />
@@ -175,7 +235,7 @@ export default function OrgRegistration({ onSubmitted, onBack }) {
         ) })}
 
         <div className={`org-field ${fileError ? "org-has-error" : ""}`}>
-          <label htmlFor="docs">Documents (license or lease)</label>
+          <label htmlFor="docs">Documents (license or lease) *</label>
           <label className="org-drop">
             Choose files (PDF, JPG or PNG, up to 5 MB each)
             <input id="docs" type="file" multiple accept=".pdf,.jpg,.jpeg,.png"

@@ -77,6 +77,14 @@ export default function OrgOtpVerify({ email, formData, onVerified, onBack }) {
         status: "pending",
         createdAt: serverTimestamp(),
         address: formData.address.trim(),
+        
+        // --- ADD THIS BLOCK ---
+        location: {
+          lat: formData.coords ? formData.coords.lat : null,
+          lng: formData.coords ? formData.coords.lng : null,
+        },
+        // -----------------------
+
         email: formData.email.trim(),
         phone: formData.phone.trim(),
         registrationNo: formData.registrationNo.trim(),
